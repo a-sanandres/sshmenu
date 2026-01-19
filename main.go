@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/base64"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,7 +18,10 @@ type item struct {
 	entry HostEntry
 }
 
-func (i item) Title() string { return i.entry.DisplayName() }
+func (i item) Title() string {
+	return i.entry.DisplayName()
+}
+
 func (i item) Description() string {
 	desc := i.entry.Hostname
 	if i.entry.User != "" {
@@ -28,7 +32,10 @@ func (i item) Description() string {
 	}
 	return desc + " (" + i.entry.Source + ")"
 }
-func (i item) FilterValue() string { return i.entry.DisplayName() + " " + i.entry.Hostname }
+
+func (i item) FilterValue() string {
+	return i.entry.DisplayName() + " " + i.entry.Hostname
+}
 
 type model struct {
 	list     list.Model
@@ -109,6 +116,10 @@ func main() {
 	}
 
 	if m, ok := finalModel.(model); ok && m.choice != "" {
+		// Set iTerm2 badge to the hostname
+		badge := base64.StdEncoding.EncodeToString([]byte(m.choice))
+		fmt.Printf("\033]1337;SetBadgeFormat=%s\a", badge)
+
 		// Clear screen before running ssh
 		fmt.Print("\033[H\033[2J")
 		fmt.Printf("Connecting to %s...\n", m.choice)
@@ -118,5 +129,8 @@ func main() {
 		c.Stdout = os.Stdout
 		c.Stderr = os.Stderr
 		_ = c.Run()
+
+		// Clear iTerm2 badge on exit
+		fmt.Print("\033]1337;SetBadgeFormat=\a")
 	}
 }
